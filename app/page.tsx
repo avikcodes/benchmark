@@ -17,6 +17,7 @@ export default function BenchMarkPage() {
   const [columns, setColumns] = useState<string[]>([]);
   const [targetColumn, setTargetColumn] = useState<string>("");
   const [taskType, setTaskType] = useState<"classification" | "regression">("classification");
+  const [targetWarning, setTargetWarning] = useState<string | null>(null);
   
   const [loading, setLoading] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -46,6 +47,21 @@ export default function BenchMarkPage() {
       console.error("Local storage parse error", e);
     }
   }, []);
+
+  useEffect(() => {
+    if (!targetColumn) {
+      setTargetWarning(null);
+      return;
+    }
+
+    if (targetColumn.trim().toLowerCase() === "time") {
+      setTaskType("regression");
+      setTargetWarning("Time column detected. Switching to regression.");
+      return;
+    }
+
+    setTargetWarning(null);
+  }, [targetColumn]);
 
   const fetchHistory = async () => {
     try {
@@ -108,6 +124,9 @@ export default function BenchMarkPage() {
     setBestModel(null);
     setFeatureImportance([]);
     setAiReport(null);
+    if (!targetWarning || targetColumn.trim().toLowerCase() !== "time") {
+      setTargetWarning(null);
+    }
 
     const reader = new FileReader();
     reader.onload = () => {
@@ -134,6 +153,10 @@ export default function BenchMarkPage() {
             setLoading(false);
             ws.close();
             return;
+          }
+
+          if (data.warning) {
+            setTargetWarning(data.warning);
           }
           
           if (data.step) {
@@ -257,7 +280,7 @@ export default function BenchMarkPage() {
             </div>
 
             {file && (
-              <div className="mt-10 grid grid-cols-1 md:grid-cols-2 gap-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <div className="mt-10 grid grid-cols-1 md:grid-cols-2 gap-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
                 <div>
                   <label className="block text-sm font-semibold text-gray-300 mb-3 ml-1">Target Column</label>
                   <div className="relative">
@@ -291,6 +314,15 @@ export default function BenchMarkPage() {
                     </button>
                   </div>
                 </div>
+              </div>
+            )}
+
+            {targetWarning && (
+              <div className="mt-6 p-4 bg-amber-500/10 border border-amber-500/20 text-amber-300 rounded-xl text-sm flex items-center gap-3">
+                <svg className="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.72-1.36 3.486 0l6.518 11.588C18.977 16.045 18 17.5 16.518 17.5H3.482c-1.482 0-2.459-1.455-1.743-2.813L8.257 3.1zM9 7a1 1 0 112 0v4a1 1 0 11-2 0V7zm1 8a1.25 1.25 0 100 2.5A1.25 1.25 0 0010 15z" clipRule="evenodd"></path>
+                </svg>
+                {targetWarning}
               </div>
             )}
 
